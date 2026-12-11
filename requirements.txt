@@ -1,0 +1,17 @@
+chromadb>=1.5
+qdrant-client>=1.15
+sentence-transformers>=3.0
+groq>=1.0
+fastapi>=0.115
+uvicorn>=0.30
+requests
+beautifulsoup4
+lxml
+pillow
+python-dotenv
+python-multipart
+pdfplumber
+PyPDF2
+python-docx
+# optional, only for JavaScript-heavy websites
+playwright
