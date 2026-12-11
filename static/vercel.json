@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://rag-chat-dnud.onrender.com/api/:path*"
+    }
+  ]
+}
