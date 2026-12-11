@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rag Chat</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='bold' font-size='18' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <h1>Rag Chat</h1>
+          <p class="brand-sub">Multimodal Text &amp; Image Q&amp;A</p>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Close sidebar">&times;</button>
+      </div>
+
+      <!-- Localhost-only API status -->
+      <div id="apiStatusBanner" class="status-pill status-checking hidden">Checking API...</div>
+
+      <!-- Local System Storage Permission Card -->
+      <section class="panel storage-panel" id="storagePanel">
+        <div class="panel-head-row">
+          <h2 class="panel-title">Local Storage</h2>
+          <span class="local-pill" id="storageBadge">Ask Permission</span>
+        </div>
+        <p class="helper-note" id="storageDesc">Allow Rag Chat to store your data, embeddings, images, and history privately on your local system.</p>
+        <div class="storage-actions" id="storageActions">
+          <button type="button" id="allowBrowserBtn" class="btn btn-primary btn-sm">Allow Browser Storage</button>
+          <button type="button" id="chooseFolderBtn" class="btn btn-secondary btn-sm hidden">Choose Local Folder</button>
+          <button type="button" id="reconnectFolderBtn" class="btn btn-primary btn-sm hidden">Reconnect Folder</button>
+        </div>
+      </section>
+
+      <!-- Load Existing Local Vector Embeddings -->
+      <section class="panel">
+        <h2 class="panel-title">Load Data &amp; Start Chat</h2>
+        <p class="helper-note">Returning user? Upload your saved <code>.ragchat.json</code> file to restore vectors, images &amp; chat instantly.</p>
+        <input type="file" id="loadBundleInput" class="hidden" accept=".json,.ragchat.json" />
+        <button type="button" id="loadBundleBtn" class="btn btn-secondary">Load Saved Data &amp; Start Chat</button>
+      </section>
+
+      <!-- Index Website Panel -->
+      <section class="panel">
+        <h2 class="panel-title">Index Website</h2>
+        <form id="indexForm" class="stack">
+          <label class="field">
+            <span>Website URL</span>
+            <input type="url" id="urlInput" placeholder="https://example.com/" required />
+          </label>
+          <div class="row-split">
+            <label class="field">
+              <span>Max Pages</span>
+              <input type="number" id="maxPagesInput" min="1" max="200" value="80" />
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="useBrowserInput" />
+              <span>JS Render</span>
+            </label>
+          </div>
+          <button type="submit" id="indexBtn" class="btn btn-primary">Index Website</button>
+        </form>
+        <div id="indexProgressWrap" class="progress-wrap hidden">
+          <div class="progress-header">
+            <span id="indexStatusLabel">Crawling website...</span>
+          </div>
+          <pre id="indexLogs" class="log-box"></pre>
+        </div>
+      </section>
+
+      <!-- Add Extra Data / Upload PDF, Word, Files -->
+      <section class="panel">
+        <h2 class="panel-title">Add Data / Files</h2>
+        <form id="ingestForm" class="stack">
+          <div class="segmented" role="group" aria-label="Database target">
+            <button type="button" class="seg-btn active" id="modeExistingBtn" data-mode="existing">Existing DB</button>
+            <button type="button" class="seg-btn" id="modeNewBtn" data-mode="new">New Vector DB</button>
+          </div>
+
+          <label class="field hidden" id="newDbField">
+            <span>New Database Name</span>
+            <input type="text" id="newDbNameInput" placeholder="e.g. company-docs" />
+          </label>
+
+          <label class="field" id="existingDbHint">
+            <span>Target Knowledge Base</span>
+            <select id="ingestTargetSelect">
+              <option value="">No existing databases</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Upload PDF, Word, or Text Files</span>
+            <input type="file" id="docFilesInput" multiple accept=".pdf,.doc,.docx,.txt,.md,.csv,.tsv,.json,.html,.htm,.php,.xml" />
+          </label>
+
+          <details class="extra-details">
+            <summary>+ Add Extra Text or Page URL</summary>
+            <div class="stack extra-fields">
+              <label class="field">
+                <span>Extra Note Title</span>
+                <input type="text" id="extraTitleInput" placeholder="e.g. Updated Pricing / FAQ" />
+              </label>
+              <label class="field">
+                <span>Extra Text</span>
+                <textarea id="extraTextInput" rows="3" placeholder="Paste additional text to append to the knowledge base..."></textarea>
+              </label>
+              <label class="field">
+                <span>Extra Page URL (PHP/HTML)</span>
+                <input type="url" id="extraUrlInput" placeholder="https://example.com/special.php" />
+              </label>
+            </div>
+          </details>
+
+          <button type="submit" id="ingestBtn" class="btn btn-primary">Add to Database</button>
+        </form>
+        <div id="ingestProgressWrap" class="progress-wrap hidden">
+          <div class="progress-header">
+            <span id="ingestStatusLabel">Processing files...</span>
+          </div>
+          <pre id="ingestLogs" class="log-box"></pre>
+        </div>
+      </section>
+
+      <!-- Active Knowledge Base -->
+      <section class="panel">
+        <h2 class="panel-title">Knowledge Base</h2>
+        <label class="field">
+          <span>Active Knowledge Base</span>
+          <select id="siteSelect">
+            <option value="">No databases loaded yet</option>
+          </select>
+        </label>
+        <div id="siteStats" class="stats-row">
+          <span class="stat-chip">0 chunks</span>
+          <span class="stat-chip">0 images</span>
+        </div>
+        <button type="button" id="saveLocalFileBtn" class="btn btn-primary btn-sm" disabled>Save DB to Local File (.ragchat.json)</button>
+        <div class="btn-row">
+          <button type="button" id="newChatBtn" class="btn btn-secondary">New Chat</button>
+          <button type="button" id="clearChatBtn" class="btn btn-secondary">Clear Chat</button>
+        </div>
+        <button type="button" id="deleteDbBtn" class="btn btn-danger-outline btn-sm" disabled>Delete Local DB</button>
+      </section>
+
+      <!-- Local User Chat History -->
+      <section class="panel">
+        <div class="panel-head-row">
+          <h2 class="panel-title">Chat History</h2>
+          <span class="local-pill">Browser</span>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="helper-note">Your chats are saved locally in your browser.</p>
+        </div>
+      </section>
+
+      <!-- Localhost-only Token Efficiency Meter -->
+      <section class="panel hidden" id="tokenEfficiencyPanel">
+        <h2 class="panel-title">Token Efficiency</h2>
+        <div class="token-grid">
+          <div class="token-cell">
+            <span class="token-label">Last Turn</span>
+            <strong id="lastTurnTokens">0</strong>
+          </div>
+          <div class="token-cell">
+            <span class="token-label">Context Sent</span>
+            <strong id="lastContextChars">0 chars</strong>
+          </div>
+          <div class="token-cell">
+            <span class="token-label">Session Total</span>
+            <strong id="sessionTokens">0</strong>
+          </div>
+          <div class="token-cell">
+            <span class="token-label">Chat Turns</span>
+            <strong id="turnCount">0</strong>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="header-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" aria-label="Open menu">&#9776;</button>
+          <div>
+            <h2 id="activeSiteTitle">Select, Index, or Load a Database</h2>
+            <p class="header-sub" id="memoryBadge">Full-chat follow-up memory ready</p>
+          </div>
+        </div>
+        <div class="header-right"></div>
+      </header>
+
+      <!-- Prompt shown after indexing/adding data to save to local file -->
+      <div id="savePromptBanner" class="save-banner hidden">
+        <span id="savePromptText">Embeddings ready! Ask questions below or save this database to your local system for future visits.</span>
+        <div class="save-banner-actions">
+          <button type="button" id="bannerSaveFileBtn" class="btn btn-primary btn-sm">Save to Local</button>
+          <button type="button" id="bannerDismissBtn" class="btn btn-secondary btn-sm">Dismiss</button>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">&#128172;</div>
+          <h3>Ask anything about your website or documents</h3>
+          <p>Index a website or upload PDF/Word files to start chatting. All embeddings, images, and chat history stay privately on your local system.</p>
+          <div class="empty-actions">
+            <button type="button" id="emptyLoadBtn" class="btn btn-primary">Load Saved Data &amp; Start Chat</button>
+          </div>
+          <div class="sample-prompts" id="samplePrompts">
+            <button type="button" class="prompt-chip" data-q="What services or products are offered?">Services &amp; products</button>
+            <button type="button" class="prompt-chip" data-q="What are the pricing details and packages?">Pricing &amp; packages</button>
+            <button type="button" class="prompt-chip" data-q="What are the contact details, phone numbers, email, and address?">Contact details &amp; address</button>
+            <button type="button" class="prompt-chip" data-q="Show me relevant project or product images">Show me relevant images</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <textarea id="questionInput" rows="1" placeholder="Ask a question or a follow-up (e.g. 'Explain the second point' or 'Show me a photo of it')..." required></textarea>
+        <button type="submit" id="sendBtn" class="btn btn-primary send-btn">Send</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-content">
+      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-meta">
+        <p id="lightboxCaption"></p>
+        <a id="lightboxLink" href="#" target="_blank" rel="noopener noreferrer">Open source page &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js?v=6"></script>
+  <script src="./local_store.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
+</body>
+</html>
